@@ -122,9 +122,12 @@ function updateUI() {
     button.classList.toggle("selected", selected);
     button.setAttribute("aria-pressed", String(selected));
   });
-  $("#stampPreview").textContent = state.stampType === "number" ? "12" : state.stampType === "dot" ? "●" : "◉";
-  $("#stampPreview").style.fontSize = `${19 + state.sizeLevel * 3}px`;
-  $("#stampPreview").style.color = state.color;
+  const stampPreview = $("#stampPreview");
+  const previewLabel = state.stampType === "number" ? "数字" : state.stampType === "dot" ? "●" : "◉";
+  stampPreview.textContent = state.stampType === "number" ? "123" : previewLabel;
+  stampPreview.style.fontSize = `${state.stampType === "number" ? 13 + state.sizeLevel * 2 : 19 + state.sizeLevel * 3}px`;
+  stampPreview.style.color = state.color;
+  stampPreview.setAttribute("aria-label", `現在のスタンプ: ${previewLabel}、サイズ ${state.sizeLevel + 1} / ${SIZE_LEVELS.length}`);
   $("#sizeDown").disabled = state.sizeLevel === 0;
   $("#sizeUp").disabled = state.sizeLevel === SIZE_LEVELS.length - 1;
   document.querySelectorAll("[data-color]").forEach((button) => button.classList.toggle("selected", button.dataset.color === state.color));

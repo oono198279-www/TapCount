@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0b0d0f" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="TapCount" />
+    <meta name="description" content="写真をタップして対象物を確実に数える、端末内完結のカウントツール" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="icon" href="./icons/icon-192.png" />
+    <link rel="stylesheet" href="./styles.css" />
+    <title>TapCount</title>
+  </head>
+  <body>
+    <main id="app" class="app-shell">
+      <header class="app-header">
+        <div class="brand-row">
+          <h1>TapCount</h1>
+          <button id="settingsButton" class="icon-button" type="button" aria-label="設定を開く">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.86 2.86-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.09A1.7 1.7 0 0 0 8.5 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.86-2.86.06-.06A1.7 1.7 0 0 0 4.1 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H2.3v-4h.09A1.7 1.7 0 0 0 4.1 8.5a1.7 1.7 0 0 0-.34-1.88l-.06-.06L6.56 3.7l.06.06A1.7 1.7 0 0 0 8.5 4.1a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V2.3h4v.09A1.7 1.7 0 0 0 15 4.1a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.86 2.86-.06.06A1.7 1.7 0 0 0 19.4 8.5a1.7 1.7 0 0 0 .6 1 1.7 1.7 0 0 0 1.1.4h.09v4h-.09A1.7 1.7 0 0 0 19.4 15Z"/></svg>
+          </button>
+        </div>
+        <div class="count-row">
+          <div class="count-display" aria-live="polite"><span>COUNT</span><strong id="countValue">0</strong></div>
+          <button id="saveButton" class="save-button" type="button" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l2 2v16H5V3Zm3 0v6h8V3M8 21v-8h8v8"/></svg>
+            保存
+          </button>
+        </div>
+      </header>
+
+      <section id="workspace" class="workspace" aria-label="画像カウント領域">
+        <canvas id="canvas" aria-label="カウント対象画像"></canvas>
+        <div id="emptyState" class="empty-state">
+          <div class="empty-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><path d="M8 12h9l3-4h8l3 4h9v28H8V12Z"/><circle cx="24" cy="26" r="9"/></svg>
+          </div>
+          <h2>写真を開いてカウント開始</h2>
+          <p>写真とカウント情報は端末内だけに保存されます。</p>
+          <div class="image-actions">
+            <button id="cameraButton" class="primary-action" type="button">カメラで撮影</button>
+            <button id="libraryButton" class="secondary-action" type="button">写真から選択</button>
+          </div>
+        </div>
+        <div id="modeHint" class="mode-hint" hidden>タップでスタンプを追加</div>
+      </section>
+
+      <section class="quick-tools" aria-label="スタンプ設定">
+        <div class="type-selector" role="group" aria-label="スタンプ種類">
+          <button class="tool-button selected" type="button" data-stamp-type="bullseye" aria-pressed="true">◉</button>
+          <button class="tool-button" type="button" data-stamp-type="dot" aria-pressed="false">●</button>
+          <button class="tool-button number-tool" type="button" data-stamp-type="number" aria-pressed="false">123</button>
+        </div>
+        <div class="size-selector" role="group" aria-label="スタンプサイズ">
+          <button id="sizeDown" class="tool-button" type="button" aria-label="スタンプを小さく">−</button>
+          <div id="stampPreview" class="stamp-preview" aria-label="現在のスタンプサイズ">◉</div>
+          <button id="sizeUp" class="tool-button" type="button" aria-label="スタンプを大きく">＋</button>
+        </div>
+      </section>
+
+      <nav class="command-bar" aria-label="カウント操作">
+        <button id="undoButton" class="command-button" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 7-5 5 5 5M5 12h8a6 6 0 0 1 6 6"/></svg>
+          <span>Undo</span>
+        </button>
+        <button id="modeButton" class="mode-button off" type="button" aria-pressed="false" disabled>
+          <span class="mode-symbol" aria-hidden="true">◉</span>
+          <span id="modeLabel">COUNT OFF</span>
+        </button>
+        <button id="redoButton" class="command-button" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 5 5-5 5M19 12h-8a6 6 0 0 0-6 6"/></svg>
+          <span>Redo</span>
+        </button>
+      </nav>
+
+      <input id="cameraInput" class="visually-hidden" type="file" accept="image/*" capture="environment" />
+      <input id="libraryInput" class="visually-hidden" type="file" accept="image/*" />
+    </main>
+
+    <div id="scrim" class="scrim" hidden></div>
+
+    <section id="duplicateSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="duplicateTitle" hidden>
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-heading">
+        <span class="warning-icon" aria-hidden="true">!</span>
+        <div><h2 id="duplicateTitle">重複タップの可能性</h2><p>近くにスタンプがあります。別の対象なら追加できます。</p></div>
+      </div>
+      <div class="sheet-actions">
+        <button id="duplicateCancel" class="secondary-action" type="button">キャンセル</button>
+        <button id="duplicateConfirm" class="danger-action" type="button">この位置に追加</button>
+      </div>
+    </section>
+
+    <section id="settingsSheet" class="sheet settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="settings-title-row"><h2 id="settingsTitle">設定</h2><button id="settingsClose" class="text-button" type="button">完了</button></div>
+      <fieldset class="color-fieldset">
+        <legend>スタンプ色</legend>
+        <div id="colorOptions" class="color-options">
+          <button type="button" data-color="#ff3b30" aria-label="赤" class="selected"><span style="--swatch:#ff3b30"></span>赤</button>
+          <button type="button" data-color="#ffd60a" aria-label="黄"><span style="--swatch:#ffd60a"></span>黄</button>
+          <button type="button" data-color="#30d158" aria-label="緑"><span style="--swatch:#30d158"></span>緑</button>
+          <button type="button" data-color="#0a84ff" aria-label="青"><span style="--swatch:#0a84ff"></span>青</button>
+          <button type="button" data-color="#ffffff" aria-label="白"><span style="--swatch:#ffffff"></span>白</button>
+          <button type="button" data-color="#111111" aria-label="黒"><span style="--swatch:#111111"></span>黒</button>
+        </div>
+      </fieldset>
+      <div class="settings-actions">
+        <button id="changeImageButton" class="settings-row" type="button">別の画像を開く <span>›</span></button>
+        <button id="clearButton" class="settings-row destructive" type="button" disabled>すべてのスタンプを削除</button>
+      </div>
+      <p class="privacy-note">写真・カウント情報は外部へ送信されません。</p>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

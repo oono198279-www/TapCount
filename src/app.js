@@ -1,5 +1,6 @@
 import { fitTransform, screenToImage, isInsideImage, stampRadius, findNearbyStamp, isClearTap, nextStampNumber, SIZE_LEVELS } from "./core.js";
 import { loadWorkspace, saveWorkspace, clearWorkspace } from "./storage.js";
+import { createCountSpeech, loadSpeechSettings, saveSpeechSettings } from "./speech.js";
 
 const $ = (selector) => document.querySelector(selector);
 const canvas = $("#canvas");
@@ -23,6 +24,8 @@ const initialState = () => ({
   pendingPoint: null,
 });
 const state = initialState();
+const speechSettings = loadSpeechSettings();
+const countSpeech = createCountSpeech(updateSpeechUI);
 
 const pointers = new Map();
 let pinchStart = null;
@@ -139,6 +142,32 @@ function updateUI() {
   document.querySelectorAll("[data-color]").forEach((button) => button.classList.toggle("selected", button.dataset.color === state.color));
 }
 
+function updateSpeechUI(available) {
+  const enabled = available && speechSettings.enabled;
+  $("#speechButton").disabled = !available;
+  $("#speechButton").setAttribute("aria-pressed", String(enabled));
+  $("#speechEnabled").disabled = !available;
+  $("#speechEnabled").checked = enabled;
+  $("#speechUnavailable").hidden = available;
+  $("#speechOptions").disabled = !enabled;
+  $("#speechRate").value = speechSettings.rate;
+  $("#speechRateValue").textContent = `${speechSettings.rate.toFixed(1)}倍`;
+  $("#speechInterval").value = speechSettings.interval;
+}
+
+function setSpeechEnabled(enabled) {
+  speechSettings.enabled = enabled;
+  if (!enabled) countSpeech.stop();
+  saveSpeechSettings(speechSettings);
+  countSpeech.refreshVoice();
+}
+
+function announceCount(undoing = false) {
+  if (!speechSettings.enabled) return;
+  const count = state.stamps.length;
+  if (undoing || count % speechSettings.interval === 0) countSpeech.read(count, speechSettings.rate);
+}
+
 function scheduleSave() {
   clearTimeout(saveTimer);
   if (clearingWorkspace || !state.imageBlob) return;
@@ -179,10 +208,12 @@ async function imageFromBlob(blob) {
 
 async function setImage(file, restoreData = null) {
   if (clearingWorkspace) return;
+  countSpeech.stop();
   const revision = workspaceRevision;
   try {
     const image = await imageFromBlob(file);
     if (clearingWorkspace || revision !== workspaceRevision) return;
+    countSpeech.stop();
     state.image = image;
     state.imageBlob = file;
     state.imageName = restoreData?.imageName || file.name || "photo";
@@ -204,6 +235,7 @@ async function setImage(file, restoreData = null) {
 function requestImage(input) {
   if (state.image && (state.stamps.length || state.imageBlob)) {
     if (!confirm("現在のカウント結果を破棄して新しい画像を開きますか？")) return;
+    countSpeech.stop();
   }
   input.value = "";
   input.click();
@@ -226,6 +258,7 @@ function addStamp(point) {
   state.redo = [];
   state.pendingPoint = null;
   updateUI(); render(); scheduleSave();
+  announceCount();
   if (navigator.vibrate) navigator.vibrate(12);
 }
 
@@ -299,6 +332,7 @@ function undo() {
   if (!stamp) return;
   state.redo.push(stamp);
   updateUI(); render(); scheduleSave(); showToast(`スタンプ ${stamp.number} を取り消しました`);
+  announceCount(true);
 }
 
 function redo() {
@@ -306,6 +340,7 @@ function redo() {
   if (!stamp) return;
   state.stamps.push(stamp);
   updateUI(); render(); scheduleSave(); showToast(`スタンプ ${stamp.number} を戻しました`);
+  announceCount();
 }
 
 function openSheet(selector) {
@@ -377,6 +412,7 @@ function roundedRect(context, x, y, width, height, radius) {
 
 async function clearStamps() {
   if (!state.stamps.length || !confirm("すべてのスタンプを削除しますか？この操作は元に戻せません。")) return;
+  countSpeech.stop();
   state.stamps = []; state.redo = [];
   closeSheets(); updateUI(); render(); scheduleSave(); showToast("すべてのスタンプを削除しました");
 }
@@ -385,6 +421,7 @@ async function startNewCount() {
   if (clearingWorkspace || !state.image) return;
   if (!confirm("現在の写真とカウント結果を破棄して、写真選択画面に戻りますか？この操作は元に戻せません。")) return;
 
+  countSpeech.stop();
   clearingWorkspace = true;
   $("#app").inert = true;
   clearTimeout(saveTimer);
@@ -419,6 +456,18 @@ async function startNewCount() {
 }
 
 function bindEvents() {
+  $("#speechButton").addEventListener("click", () => setSpeechEnabled(!speechSettings.enabled));
+  $("#speechEnabled").addEventListener("change", (event) => setSpeechEnabled(event.target.checked));
+  $("#speechRate").addEventListener("input", (event) => {
+    speechSettings.rate = event.target.valueAsNumber;
+    $("#speechRateValue").textContent = `${speechSettings.rate.toFixed(1)}倍`;
+    saveSpeechSettings(speechSettings);
+  });
+  $("#speechInterval").addEventListener("change", (event) => {
+    speechSettings.interval = Number(event.target.value);
+    saveSpeechSettings(speechSettings);
+  });
+  window.addEventListener("pagehide", countSpeech.stop);
   $("#cameraButton").addEventListener("click", () => requestImage($("#cameraInput")));
   $("#libraryButton").addEventListener("click", () => requestImage($("#libraryInput")));
   $("#cameraInput").addEventListener("change", handleFile);
@@ -428,7 +477,10 @@ function bindEvents() {
   $("#redoButton").addEventListener("click", redo);
   $("#saveButton").addEventListener("click", exportPNG);
   $("#newCountButton").addEventListener("click", startNewCount);
-  $("#settingsButton").addEventListener("click", () => openSheet("#settingsSheet"));
+  $("#settingsButton").addEventListener("click", () => {
+    countSpeech.refreshVoice();
+    openSheet("#settingsSheet");
+  });
   $("#settingsClose").addEventListener("click", closeSheets);
   $("#scrim").addEventListener("click", () => { state.pendingPoint = null; closeSheets(); });
   $("#duplicateCancel").addEventListener("click", () => { state.pendingPoint = null; closeSheets(); });
@@ -458,6 +510,7 @@ function bindEvents() {
 
 async function init() {
   bindEvents(); updateUI(); resizeCanvas();
+  countSpeech.refreshVoice();
   try {
     const saved = await loadWorkspace();
     if (saved?.imageBlob) await setImage(saved.imageBlob, saved);

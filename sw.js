@@ -1,4 +1,4 @@
-const CACHE_NAME = "tapcount-shell-v2";
+const CACHE_NAME = "tapcount-shell-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -6,6 +6,7 @@ const APP_SHELL = [
   "./src/app.js",
   "./src/core.js",
   "./src/storage.js",
+  "./src/speech.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

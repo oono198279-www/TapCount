@@ -31,7 +31,12 @@ button:disabled { opacity: .34; cursor: default; }
 .icon-button { position: absolute; right: 8px; top: 2px; width: 38px; height: 38px; border: 0; background: transparent; display: grid; place-items: center; border-radius: 10px; }
 .icon-button svg { width: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .count-row { min-height: 78px; display: flex; align-items: center; justify-content: space-between; padding: 7px 14px 9px 16px; gap: 12px; }
-.count-display { min-width: 0; display: flex; align-items: baseline; gap: 10px; }
+.count-display { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.count-actions { display: flex; flex-shrink: 0; align-items: center; gap: 6px; }
+.speech-button { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: #9ca3aa; }
+.speech-button svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.speech-button[aria-pressed="true"] { color: var(--focus); }
+.speech-button[aria-pressed="false"] .speech-on, .speech-button[aria-pressed="true"] .speech-off { display: none; }
 .count-display span { font-size: 13px; font-weight: 800; letter-spacing: .08em; color: #c8cdd1; }
 .count-display strong { font-variant-numeric: tabular-nums; font-size: clamp(44px, 13vw, 66px); line-height: .95; letter-spacing: -.06em; }
 .save-button { min-width: 84px; height: 46px; border: 1px solid #378ed0; background: #11171c; color: #63b9f7; border-radius: 11px; display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 16px; font-weight: 700; }
@@ -76,11 +81,25 @@ button:disabled { opacity: .34; cursor: default; }
 .sheet p { margin: 8px 0 0; color: #c3c8cc; font-size: 14px; line-height: 1.55; }
 .warning-icon { width: 30px; height: 30px; border: 2px solid var(--accent); color: var(--accent); border-radius: 50%; display: grid; place-items: center; font-weight: 900; }
 .sheet-actions { margin-top: 22px; display: grid; grid-template-columns: 1fr 1.15fr; gap: 10px; }
-.settings-sheet { padding-bottom: 22px; }
+.settings-sheet { padding-bottom: 22px; max-height: calc(100dvh - max(10px, var(--safe-top)) - max(10px, var(--safe-bottom))); overflow-y: auto; overscroll-behavior: contain; }
 .settings-title-row { display: flex; align-items: center; justify-content: space-between; }
 .text-button { border: 0; background: transparent; color: #5ac8fa; min-height: 44px; padding: 0 4px 0 18px; font-weight: 700; }
 .color-fieldset { border: 0; margin: 18px 0 20px; padding: 0; }
-.color-fieldset legend { margin-bottom: 10px; color: #b8bec3; font-size: 13px; font-weight: 700; }
+.color-fieldset legend, .speech-fieldset legend { margin-bottom: 10px; padding: 0; color: #b8bec3; font-size: 13px; font-weight: 700; }
+.speech-fieldset, .speech-options { min-width: 0; padding: 0; border: 0; }
+.speech-fieldset { margin: 0 0 20px; }
+.speech-options { margin: 4px 0 0; }
+.speech-options:disabled { opacity: .45; }
+.speech-setting { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; }
+.speech-switch { appearance: none; flex: none; width: 46px; height: 28px; margin: 0; border: 1px solid #515961; border-radius: 999px; background: #30363c; padding: 3px; }
+.speech-switch::before { content: ""; display: block; width: 20px; height: 20px; border-radius: 50%; background: #f5f7f8; }
+.speech-switch:checked { background: var(--nav); border-color: var(--focus); }
+.speech-switch:checked::before { transform: translateX(17px); }
+.speech-switch:disabled { opacity: .45; }
+.speech-switch:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.speech-options input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: var(--focus); }
+.speech-options output { font-variant-numeric: tabular-nums; }
+.speech-options select { min-height: 44px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; background: #181b1e; color: inherit; font: inherit; }
 .color-options { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
 .color-options button { height: 58px; border: 1px solid #3d4348; border-radius: 10px; background: #181b1e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: #bac0c5; }
 .color-options button.selected { border: 2px solid #5ac8fa; color: white; }

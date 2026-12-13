@@ -31,7 +31,7 @@ export async function saveWorkspace(value) {
     const transaction = db.transaction(STORE_NAME, "readwrite");
     transaction.objectStore(STORE_NAME).put(value, WORK_KEY);
     transaction.oncomplete = () => { db.close(); resolve(); };
-    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => { db.close(); reject(transaction.error || new Error("Workspace save aborted")); };
   });
 }
 
@@ -41,6 +41,6 @@ export async function clearWorkspace() {
     const transaction = db.transaction(STORE_NAME, "readwrite");
     transaction.objectStore(STORE_NAME).delete(WORK_KEY);
     transaction.oncomplete = () => { db.close(); resolve(); };
-    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => { db.close(); reject(transaction.error || new Error("Workspace deletion aborted")); };
   });
 }

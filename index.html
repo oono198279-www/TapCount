@@ -19,6 +19,7 @@
       <header class="app-header">
         <div class="brand-row">
           <h1>TapCount</h1>
+          <button id="newCountButton" class="new-count-button" type="button" hidden>新しいカウント</button>
           <button id="settingsButton" class="icon-button" type="button" aria-label="設定を開く">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.86 2.86-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.09A1.7 1.7 0 0 0 8.5 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.86-2.86.06-.06A1.7 1.7 0 0 0 4.1 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H2.3v-4h.09A1.7 1.7 0 0 0 4.1 8.5a1.7 1.7 0 0 0-.34-1.88l-.06-.06L6.56 3.7l.06.06A1.7 1.7 0 0 0 8.5 4.1a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V2.3h4v.09A1.7 1.7 0 0 0 15 4.1a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.86 2.86-.06.06A1.7 1.7 0 0 0 19.4 8.5a1.7 1.7 0 0 0 .6 1 1.7 1.7 0 0 0 1.1.4h.09v4h-.09A1.7 1.7 0 0 0 19.4 15Z"/></svg>
           </button>
@@ -50,13 +51,13 @@
 
       <section class="quick-tools" aria-label="スタンプ設定">
         <div class="type-selector" role="group" aria-label="スタンプ種類">
-          <button class="tool-button selected" type="button" data-stamp-type="bullseye" aria-pressed="true">◉</button>
+          <button class="tool-button" type="button" data-stamp-type="bullseye" aria-pressed="false">◉</button>
           <button class="tool-button" type="button" data-stamp-type="dot" aria-pressed="false">●</button>
-          <button class="tool-button number-tool" type="button" data-stamp-type="number" aria-pressed="false">123</button>
+          <button class="tool-button number-tool selected" type="button" data-stamp-type="number" aria-pressed="true">123</button>
         </div>
         <div class="size-selector" role="group" aria-label="スタンプサイズ">
           <button id="sizeDown" class="tool-button" type="button" aria-label="スタンプを小さく">−</button>
-          <div id="stampPreview" class="stamp-preview" aria-label="現在のスタンプサイズ">◉</div>
+          <div id="stampPreview" class="stamp-preview" aria-label="現在のスタンプサイズ">123</div>
           <button id="sizeUp" class="tool-button" type="button" aria-label="スタンプを大きく">＋</button>
         </div>
       </section>

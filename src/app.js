@@ -5,27 +5,32 @@ const $ = (selector) => document.querySelector(selector);
 const canvas = $("#canvas");
 const ctx = canvas.getContext("2d");
 const workspace = $("#workspace");
+const DEFAULT_STAMP_TYPE = "number";
 
-const state = {
+const initialState = () => ({
   image: null,
   imageBlob: null,
   imageName: "",
   stamps: [],
   redo: [],
   countMode: false,
-  stampType: "bullseye",
+  stampType: DEFAULT_STAMP_TYPE,
   sizeLevel: 3,
   color: "#ff3b30",
   zoom: 1,
   panX: 0,
   panY: 0,
   pendingPoint: null,
-};
+});
+const state = initialState();
 
 const pointers = new Map();
 let pinchStart = null;
 let multiTouchGesture = false;
 let saveTimer = null;
+let pendingSave = Promise.resolve();
+let clearingWorkspace = false;
+let workspaceRevision = 0;
 let toastTimer = null;
 
 function currentTransform() {
@@ -106,6 +111,7 @@ function updateUI() {
   const hasImage = Boolean(state.image);
   $("#countValue").textContent = state.stamps.length.toLocaleString("ja-JP");
   $("#emptyState").hidden = hasImage;
+  $("#newCountButton").hidden = !hasImage;
   $("#saveButton").disabled = !hasImage;
   $("#modeButton").disabled = !hasImage;
   $("#undoButton").disabled = !state.stamps.length;
@@ -135,10 +141,13 @@ function updateUI() {
 
 function scheduleSave() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(async () => {
-    if (!state.imageBlob) return;
-    try {
-      await saveWorkspace({
+  if (clearingWorkspace || !state.imageBlob) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    // Only one save can reach IndexedDB at a time. A queued save checks for clearing before writing.
+    pendingSave = pendingSave.then(() => {
+      if (clearingWorkspace) return;
+      return saveWorkspace({
         version: 1,
         imageBlob: state.imageBlob,
         imageName: state.imageName,
@@ -148,10 +157,10 @@ function scheduleSave() {
         sizeLevel: state.sizeLevel,
         color: state.color,
       });
-    } catch (error) {
+    }).catch((error) => {
       console.error("Autosave failed", error);
-      showToast("自動保存に失敗しました。端末の空き容量を確認してください。", 4200);
-    }
+      if (!clearingWorkspace) showToast("自動保存に失敗しました。端末の空き容量を確認してください。", 4200);
+    });
   }, 180);
 }
 
@@ -169,14 +178,17 @@ async function imageFromBlob(blob) {
 }
 
 async function setImage(file, restoreData = null) {
+  if (clearingWorkspace) return;
+  const revision = workspaceRevision;
   try {
     const image = await imageFromBlob(file);
+    if (clearingWorkspace || revision !== workspaceRevision) return;
     state.image = image;
     state.imageBlob = file;
     state.imageName = restoreData?.imageName || file.name || "photo";
     state.stamps = restoreData?.stamps || [];
     state.redo = restoreData?.redo || [];
-    state.stampType = restoreData?.stampType || "bullseye";
+    state.stampType = restoreData?.stampType || DEFAULT_STAMP_TYPE;
     state.sizeLevel = Number.isInteger(restoreData?.sizeLevel) ? restoreData.sizeLevel : 3;
     state.color = restoreData?.color || "#ff3b30";
     state.countMode = false;
@@ -223,7 +235,7 @@ function canvasPoint(event) {
 }
 
 function pointerDown(event) {
-  if (!state.image) return;
+  if (clearingWorkspace || !state.image) return;
   canvas.setPointerCapture(event.pointerId);
   const point = canvasPoint(event);
   pointers.set(event.pointerId, { start: point, current: point, previous: point, startedAt: performance.now() });
@@ -241,6 +253,7 @@ function pointerDown(event) {
 }
 
 function pointerMove(event) {
+  if (clearingWorkspace) return;
   const pointer = pointers.get(event.pointerId);
   if (!pointer) return;
   const point = canvasPoint(event);
@@ -270,7 +283,7 @@ function pointerUp(event) {
   pointers.delete(event.pointerId);
   if (pointers.size < 2) pinchStart = null;
   if (pointers.size === 0) multiTouchGesture = false;
-  if (!state.countMode || wasMultiTouch) return;
+  if (clearingWorkspace || !state.countMode || wasMultiTouch) return;
   if (!isClearTap(pointer.start, pointer.current, performance.now() - pointer.startedAt)) return;
   const imagePoint = screenToImage(pointer.current, currentTransform());
   if (!isInsideImage(imagePoint, state.image.naturalWidth, state.image.naturalHeight)) return;
@@ -336,10 +349,11 @@ async function exportPNG() {
   out.fillStyle = "#ffffff";
   out.textBaseline = "middle";
   out.fillText(label, padding * 2, padding + boxHeight / 2);
+  const base = state.imageName.replace(/\.[^.]+$/, "").replace(/[^\p{L}\p{N}_-]+/gu, "_") || "TapCount";
+  const filename = `${base}_count_${state.stamps.length}.png`;
   const blob = await new Promise((resolve) => output.toBlob(resolve, "image/png"));
   if (!blob) return showToast("PNGを生成できませんでした", 3200);
-  const base = state.imageName.replace(/\.[^.]+$/, "").replace(/[^\p{L}\p{N}_-]+/gu, "_") || "TapCount";
-  const file = new File([blob], `${base}_count_${state.stamps.length}.png`, { type: "image/png" });
+  const file = new File([blob], filename, { type: "image/png" });
   try {
     const isAppleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent);
     if (isAppleMobile && navigator.canShare?.({ files: [file] })) {
@@ -367,6 +381,43 @@ async function clearStamps() {
   closeSheets(); updateUI(); render(); scheduleSave(); showToast("すべてのスタンプを削除しました");
 }
 
+async function startNewCount() {
+  if (clearingWorkspace || !state.image) return;
+  if (!confirm("現在の写真とカウント結果を破棄して、写真選択画面に戻りますか？この操作は元に戻せません。")) return;
+
+  clearingWorkspace = true;
+  $("#app").inert = true;
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  try {
+    await pendingSave;
+    await clearWorkspace();
+  } catch (error) {
+    console.error("Workspace deletion failed", error);
+    showToast("作業を消去できませんでした。もう一度お試しください。", 4200);
+    clearingWorkspace = false;
+    $("#app").inert = false;
+    scheduleSave();
+    $("#newCountButton").focus();
+    return;
+  }
+
+  workspaceRevision++;
+  Object.assign(state, initialState());
+  pointers.clear();
+  pinchStart = null;
+  multiTouchGesture = false;
+  $("#cameraInput").value = "";
+  $("#libraryInput").value = "";
+  closeSheets();
+  updateUI();
+  render();
+  clearingWorkspace = false;
+  $("#app").inert = false;
+  $("#libraryButton").focus();
+  showToast("写真とカウント結果を消去しました");
+}
+
 function bindEvents() {
   $("#cameraButton").addEventListener("click", () => requestImage($("#cameraInput")));
   $("#libraryButton").addEventListener("click", () => requestImage($("#libraryInput")));
@@ -376,6 +427,7 @@ function bindEvents() {
   $("#undoButton").addEventListener("click", undo);
   $("#redoButton").addEventListener("click", redo);
   $("#saveButton").addEventListener("click", exportPNG);
+  $("#newCountButton").addEventListener("click", startNewCount);
   $("#settingsButton").addEventListener("click", () => openSheet("#settingsSheet"));
   $("#settingsClose").addEventListener("click", closeSheets);
   $("#scrim").addEventListener("click", () => { state.pendingPoint = null; closeSheets(); });
@@ -398,6 +450,7 @@ function bindEvents() {
   window.addEventListener("resize", resizeCanvas);
   window.addEventListener("orientationchange", () => setTimeout(resizeCanvas, 120));
   window.addEventListener("keydown", (event) => {
+    if (clearingWorkspace) return;
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") { event.preventDefault(); event.shiftKey ? redo() : undo(); }
     if (event.key === "Escape") { state.pendingPoint = null; closeSheets(); }
   });

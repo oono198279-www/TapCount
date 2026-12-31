@@ -7,175 +7,31 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="TapCount" />
-    <meta name="description" content="写真をタップして対象物を確実に数える、端末内完結のカウントツール" />
+    <meta name="description" content="写真の手動カウントと見本からの概算自動検出を端末内で行うカウントツール" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'">
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="icon" href="./icons/icon-192.png" />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles-integrated.css" />
     <title>TapCount</title>
-  </head>
-  <body>
-    <main id="app" class="app-shell">
-      <header class="app-header">
-        <div class="brand-row">
-          <h1>TapCount</h1>
-          <button id="newCountButton" class="new-count-button" type="button" hidden>新しいカウント</button>
-          <button id="settingsButton" class="icon-button" type="button" aria-label="設定を開く">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.86 2.86-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.09A1.7 1.7 0 0 0 8.5 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.86-2.86.06-.06A1.7 1.7 0 0 0 4.1 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H2.3v-4h.09A1.7 1.7 0 0 0 4.1 8.5a1.7 1.7 0 0 0-.34-1.88l-.06-.06L6.56 3.7l.06.06A1.7 1.7 0 0 0 8.5 4.1a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V2.3h4v.09A1.7 1.7 0 0 0 15 4.1a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.86 2.86-.06.06A1.7 1.7 0 0 0 19.4 8.5a1.7 1.7 0 0 0 .6 1 1.7 1.7 0 0 0 1.1.4h.09v4h-.09A1.7 1.7 0 0 0 19.4 15Z"/></svg>
-          </button>
-        </div>
-        <div class="count-row">
-          <div class="count-display" aria-live="polite"><span>COUNT</span><strong id="countValue">0</strong></div>
-          <div class="count-actions">
-            <button id="speechButton" class="speech-button" type="button" aria-label="カウント読み上げ" aria-pressed="false" disabled>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 9h4l5-4v14l-5-4H4z"/>
-                <path class="speech-on" d="M16 9a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/>
-                <path class="speech-off" d="m16 10 4 4m0-4-4 4"/>
-              </svg>
-            </button>
-            <button id="saveButton" class="save-button" type="button" disabled>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l2 2v16H5V3Zm3 0v6h8V3M8 21v-8h8v8"/></svg>
-              保存
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <section id="workspace" class="workspace" aria-label="画像カウント領域">
-        <canvas id="canvas" aria-label="カウント対象画像"></canvas>
-        <div id="emptyState" class="empty-state">
-          <div class="empty-mark" aria-hidden="true">
-            <svg viewBox="0 0 48 48"><path d="M8 12h9l3-4h8l3 4h9v28H8V12Z"/><circle cx="24" cy="26" r="9"/></svg>
-          </div>
-          <h2>写真を開いてカウント開始</h2>
-          <p>写真とカウント情報は端末内だけに保存されます。</p>
-          <div class="image-actions">
-            <button id="cameraButton" class="primary-action" type="button">カメラで撮影</button>
-            <button id="libraryButton" class="secondary-action" type="button">写真から選択</button>
-          </div>
-        </div>
-        <div id="modeHint" class="mode-hint" hidden>タップでスタンプを追加</div>
-      </section>
-
-      <section class="quick-tools" aria-label="スタンプ設定">
-        <div class="type-selector" role="group" aria-label="スタンプ種類">
-          <button class="tool-button" type="button" data-stamp-type="bullseye" aria-pressed="false">◉</button>
-          <button class="tool-button" type="button" data-stamp-type="dot" aria-pressed="false">●</button>
-          <button class="tool-button number-tool selected" type="button" data-stamp-type="number" aria-pressed="true">123</button>
-        </div>
-        <div class="size-selector" role="group" aria-label="スタンプサイズ">
-          <button id="sizeDown" class="tool-button" type="button" aria-label="スタンプを小さく">−</button>
-          <div id="stampPreview" class="stamp-preview" aria-label="現在のスタンプサイズ">123</div>
-          <button id="sizeUp" class="tool-button" type="button" aria-label="スタンプを大きく">＋</button>
-        </div>
-      </section>
-
-      <nav class="command-bar" aria-label="カウント操作">
-        <button id="undoButton" class="command-button" type="button" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 7-5 5 5 5M5 12h8a6 6 0 0 1 6 6"/></svg>
-          <span>Undo</span>
-        </button>
-        <button id="modeButton" class="mode-button off" type="button" aria-pressed="false" disabled>
-          <span class="mode-symbol" aria-hidden="true">◉</span>
-          <span id="modeLabel">COUNT OFF</span>
-        </button>
-        <button id="redoButton" class="command-button" type="button" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 5 5-5 5M19 12h-8a6 6 0 0 0-6 6"/></svg>
-          <span>Redo</span>
-        </button>
-      </nav>
-
-      <input id="cameraInput" class="visually-hidden" type="file" accept="image/*" capture="environment" />
-      <input id="libraryInput" class="visually-hidden" type="file" accept="image/*" />
-    </main>
-
-    <dialog id="photoReview" class="photo-review" aria-labelledby="photoReviewTitle">
-      <header class="photo-review-header">
-        <h2 id="photoReviewTitle">写真を確認</h2>
-        <button id="photoReviewClose" class="text-button" type="button">キャンセル</button>
-      </header>
-      <div id="photoReviewStage" class="photo-review-stage">
-        <div id="photoReviewFrame" class="photo-review-frame">
-          <img id="photoReviewImage" alt="取り込む写真" draggable="false">
-          <div id="cropSelection" class="crop-selection" hidden>
-            <span data-edge="n" class="crop-handle"></span>
-            <span data-edge="s" class="crop-handle"></span>
-            <span data-edge="w" class="crop-handle"></span>
-            <span data-edge="e" class="crop-handle"></span>
-            <span data-edge="nw" class="crop-handle"></span>
-            <span data-edge="ne" class="crop-handle"></span>
-            <span data-edge="sw" class="crop-handle"></span>
-            <span data-edge="se" class="crop-handle"></span>
-          </div>
-        </div>
-      </div>
-      <p id="photoReviewStatus" class="photo-review-status" role="status">使用する写真を選んでください。</p>
-      <div id="photoReviewActions" class="photo-review-actions">
-        <button id="photoRetry" class="secondary-action" type="button">再撮影</button>
-        <button id="photoCrop" class="secondary-action" type="button">トリミングして使用</button>
-        <button id="photoUse" class="primary-action" type="button">写真全体を使用</button>
-      </div>
-      <div id="cropActions" class="photo-review-actions" hidden>
-        <button id="cropBack" class="secondary-action" type="button">キャンセル</button>
-        <button id="cropUse" class="primary-action" type="button">切り取って使用</button>
-      </div>
-    </dialog>
-
-    <div id="scrim" class="scrim" hidden></div>
-
-    <section id="duplicateSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="duplicateTitle" hidden>
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-heading">
-        <span class="warning-icon" aria-hidden="true">!</span>
-        <div><h2 id="duplicateTitle">重複タップの可能性</h2><p>近くにスタンプがあります。別の対象なら追加できます。</p></div>
-      </div>
-      <div class="sheet-actions">
-        <button id="duplicateCancel" class="secondary-action" type="button">キャンセル</button>
-        <button id="duplicateConfirm" class="danger-action" type="button">この位置に追加</button>
-      </div>
-    </section>
-
-    <section id="settingsSheet" class="sheet settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="settings-title-row"><h2 id="settingsTitle">設定</h2><button id="settingsClose" class="text-button" type="button">完了</button></div>
-      <fieldset class="color-fieldset">
-        <legend>スタンプ色</legend>
-        <div id="colorOptions" class="color-options">
-          <button type="button" data-color="#ff3b30" aria-label="赤" class="selected"><span style="--swatch:#ff3b30"></span>赤</button>
-          <button type="button" data-color="#ffd60a" aria-label="黄"><span style="--swatch:#ffd60a"></span>黄</button>
-          <button type="button" data-color="#30d158" aria-label="緑"><span style="--swatch:#30d158"></span>緑</button>
-          <button type="button" data-color="#0a84ff" aria-label="青"><span style="--swatch:#0a84ff"></span>青</button>
-          <button type="button" data-color="#ffffff" aria-label="白"><span style="--swatch:#ffffff"></span>白</button>
-          <button type="button" data-color="#111111" aria-label="黒"><span style="--swatch:#111111"></span>黒</button>
-        </div>
-      </fieldset>
-      <fieldset class="speech-fieldset">
-        <legend>音声読み上げ</legend>
-        <label class="speech-setting"><span>カウント読み上げ</span><input id="speechEnabled" class="speech-switch" type="checkbox" role="switch"></label>
-        <p id="speechUnavailable" hidden>端末内の日本語音声を利用できません。</p>
-        <fieldset id="speechOptions" class="speech-options" aria-label="読み上げの詳細設定" disabled>
-          <label class="speech-setting" for="speechRate">読み上げ速度 <output id="speechRateValue" for="speechRate">1.3倍</output></label>
-          <input id="speechRate" type="range" min="0.5" max="2" step="0.1" value="1.3">
-          <label class="speech-setting" for="speechInterval">読み上げ間隔
-            <select id="speechInterval">
-              <option value="1">毎回</option>
-              <option value="5">5個ごと</option>
-              <option value="10">10個ごと</option>
-              <option value="100">100個ごと</option>
-            </select>
-          </label>
-        </fieldset>
-      </fieldset>
-      <div class="settings-actions">
-        <button id="changeImageButton" class="settings-row" type="button">別の画像を開く <span>›</span></button>
-        <button id="clearButton" class="settings-row destructive" type="button" disabled>すべてのスタンプを削除</button>
-      </div>
-      <p class="privacy-note">写真・カウント情報は外部へ送信されません。</p>
-    </section>
-
-    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-
-    <script type="module" src="./src/app.js"></script>
-  </body>
-</html>
+  </head><body>
+<main class="app">
+<header><h1>TAPCOUNT<small>v2.1 · TapCount</small></h1>
+<button class="icon" id="speechButton" aria-label="音声読み上げ" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="sound" d="M16 9a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10"/><path class="muted" d="m16 10 4 4m0-4-4 4"/></svg></button>
+<button id="settingsButton" class="icon" aria-label="設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m9 3-1 3-3 1-2 3 2 2-1 3 2 3 3-1 2 3h3l1-3 3-1 2-3-2-2 1-3-2-3-3 1-2-3z"/></svg></button>
+<div class="count" id="count"><span id="countLabel">COUNT</span><strong id="total">0</strong></div></header>
+<div class="row imageRow"><button id="camera">カメラ</button><button id="open">写真を開く</button><button id="reset" class="danger" disabled>画像破棄</button></div>
+<input id="cameraFile" type="file" accept="image/*" capture="environment" hidden><input id="file" type="file" accept="image/*" hidden>
+<div class="stage" id="stage"><canvas id="canvas"></canvas><div id="empty" class="empty"><strong>写真を開いてカウント開始</strong><p>手動カウント・見本からの自動検出</p></div></div>
+<section class="zone manualZone"><p class="zone-label">手動カウント・修正</p><div class="manual"><button id="manual" aria-pressed="false">手動追加</button><div class="size"><button id="minus" aria-label="小さく">−</button><span class="preview" id="sizePreview">123</span><button id="plus" aria-label="大きく">＋</button></div><button id="countMode" aria-pressed="false">COUNT OFF</button></div></section>
+<section class="zone autoZone"><p class="zone-label">ざっくり自動検出</p><div class="row"><button id="sample" aria-pressed="false">見本指定 0/5</button><button id="detect" class="primary" disabled>自動検出</button></div></section>
+<section class="zone common"><div class="row"><button id="undo" disabled>Undo</button><button id="redo" disabled>Redo</button><button id="fit" disabled>全体表示</button><button id="save" class="save" disabled>保存</button></div></section>
+<p class="status" id="status" role="status">写真を選択してください。</p>
+</main>
+<dialog id="discardDialog" aria-labelledby="discardTitle"><h2 id="discardTitle">画像を破棄しますか？</h2><p>現在の写真・カウント結果・履歴を端末から消去します。保存済みPNGはそのまま残ります。</p><p id="discardStatus" role="status"></p><div class="cropbuttons"><button id="discardCancel">キャンセル</button><button id="discardConfirm" class="primary">破棄する</button></div></dialog>
+<dialog id="settings"><div class="dialog-head"><h2>設定</h2><button id="settingsClose">完了</button></div>
+<label class="setting">音声読み上げ <input id="speechEnabled" type="checkbox"></label><label class="setting">速度 <output id="rateValue">1.3倍</output><input id="rate" type="range" min=".5" max="2" step=".1" value="1.3"></label><p id="voiceStatus"></p>
+<p>自動検出は概算用途です。棚卸しなどの正式な数量確認には使用しないでください。</p>
+<details><summary>検証用の詳細情報（閲覧のみ）</summary><p class="facts" id="stats"></p><p class="facts" id="facts"></p><p class="facts" id="diameter"></p><p class="facts" id="diagnostics"></p><p class="facts" id="estimates"></p><p>固定条件：感度58・色52・大きさ35・形状50</p><p>黄色：見本　水色：自動　緑：手動</p></details></dialog>
+<dialog id="review"><h2>写真の取り込み</h2><div class="cropstage" id="cropStage"><div class="cropframe" id="cropFrame"><img id="preview" alt="取り込み写真"><div id="cropBox" class="cropbox" hidden></div></div></div><p class="facts" id="cropInfo"></p><div class="cropbuttons" id="reviewButtons"><button id="cancelPhoto">キャンセル</button><button id="retry">再撮影</button><button id="startCrop">トリミング</button><button id="whole" class="primary">写真全体を使用</button></div><div class="cropbuttons" id="cropButtons" hidden><button id="backCrop">戻る</button><button id="useCrop" class="primary">切り取って使用</button></div></dialog>
+<script type="module" src="./src/integrated.js"></script></body></html>

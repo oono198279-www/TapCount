@@ -1,7 +1,7 @@
 {
   "name": "TapCount",
   "short_name": "TapCount",
-  "description": "写真をタップして対象物を確実に数える、端末内完結のカウントツール",
+  "description": "写真の手動カウントとざっくり自動検出を端末内で行うカウントツール",
   "id": "./",
   "start_url": "./",
   "scope": "./",

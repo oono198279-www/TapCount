@@ -1,13 +1,12 @@
-const CACHE_NAME = "tapcount-shell-v4";
+const CACHE_NAME = "tapcount-shell-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./src/app.js",
-  "./src/core.js",
+  "./styles-integrated.css",
+  "./src/integrated.js",
+  "./src/detector.js",
   "./src/storage.js",
   "./src/speech.js",
-  "./src/photo-review.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -27,14 +26,14 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin) return;
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-        return response;
-      })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match("./index.html")))
-  );
+  if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  const scope = self.registration.scope;
+  if (!url.href.startsWith(scope)) return;
+  // Serve one complete version of the shell until the next worker activates.
+  const relative = url.href.slice(scope.length).split("?")[0];
+  const key = event.request.mode === "navigate" && (relative === "" || relative === "index.html")
+    ? "./index.html" : "./" + relative;
+  if (!APP_SHELL.includes(key)) return;
+  event.respondWith(caches.open(CACHE_NAME).then(cache => cache.match(key).then(cached => cached || fetch(event.request))));
 });

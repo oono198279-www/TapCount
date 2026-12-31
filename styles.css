@@ -27,7 +27,7 @@ button:disabled { opacity: .34; cursor: default; }
 .app-header { background: linear-gradient(180deg, #111416, #0e1012); border-bottom: 1px solid var(--border); position: relative; z-index: 3; }
 .brand-row { height: 42px; position: relative; display: flex; align-items: center; justify-content: center; padding: 0 54px; border-bottom: 1px solid #2a2e32; }
 .brand-row h1 { margin: 0; font-size: 17px; letter-spacing: -.02em; font-weight: 700; }
-.new-count-button { position: absolute; left: max(8px, env(safe-area-inset-left)); top: 1px; min-height: 40px; padding: 0 7px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.new-count-button { position: absolute; left: max(8px, env(safe-area-inset-left)); top: 1px; min-height: 40px; padding: 0 7px; border: 1px solid #facc15; border-radius: 8px; background: #facc15; color: #111111; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .icon-button { position: absolute; right: 8px; top: 2px; width: 38px; height: 38px; border: 0; background: transparent; display: grid; place-items: center; border-radius: 10px; }
 .icon-button svg { width: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .count-row { min-height: 78px; display: flex; align-items: center; justify-content: space-between; padding: 7px 14px 9px 16px; gap: 12px; }
@@ -43,6 +43,30 @@ button:disabled { opacity: .34; cursor: default; }
 .save-button svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 
 .workspace { min-height: 0; position: relative; overflow: hidden; background: #050607; touch-action: none; }
+.photo-review { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; background: var(--bg); color: var(--text); padding: max(10px, var(--safe-top)) max(12px, env(safe-area-inset-right)) max(12px, var(--safe-bottom)) max(12px, env(safe-area-inset-left)); }
+.photo-review[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 10px; }
+.photo-review-header { display: flex; align-items: center; justify-content: space-between; }
+.photo-review-header h2 { margin: 0; font-size: 20px; }
+.photo-review-stage { min-height: 0; min-width: 0; display: grid; place-items: center; padding: 22px; overflow: hidden; }
+.photo-review-frame { position: relative; touch-action: none; user-select: none; }
+.photo-review-frame img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.crop-selection { position: absolute; border: 2px solid #facc15; box-shadow: 0 0 0 100vmax rgba(0,0,0,.64); touch-action: none; }
+.crop-handle { position: absolute; width: 44px; height: 44px; display: grid; place-items: center; transform: translate(-50%, -50%); touch-action: none; }
+.crop-handle::after { content: ""; width: 12px; height: 12px; border: 2px solid #111; border-radius: 3px; background: #facc15; }
+.crop-handle[data-edge="n"] { left: 50%; top: 0; cursor: ns-resize; }
+.crop-handle[data-edge="s"] { left: 50%; top: 100%; cursor: ns-resize; }
+.crop-handle[data-edge="w"] { left: 0; top: 50%; cursor: ew-resize; }
+.crop-handle[data-edge="e"] { left: 100%; top: 50%; cursor: ew-resize; }
+.crop-handle[data-edge="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+.crop-handle[data-edge="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
+.crop-handle[data-edge="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
+.crop-handle[data-edge="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
+.photo-review-status { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
+.photo-review-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.photo-review-actions button { flex: 1 1 145px; max-width: 360px; padding: 0 10px; }
+@media (max-width: 480px) and (orientation: portrait) {
+  #photoReviewActions button { flex-basis: 100%; max-width: none; }
+}
 #canvas { width: 100%; height: 100%; display: block; touch-action: none; }
 .empty-state { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; background: radial-gradient(circle at 50% 42%, #1a1f23 0, #0b0d0f 58%, #070809 100%); }
 .empty-mark { width: 72px; height: 72px; border: 1px solid #424950; border-radius: 20px; display: grid; place-items: center; background: #171b1e; box-shadow: inset 0 1px 0 #2e3439, 0 20px 45px rgba(0,0,0,.35); }

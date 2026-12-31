@@ -1,6 +1,7 @@
 import { fitTransform, screenToImage, isInsideImage, stampRadius, findNearbyStamp, isClearTap, nextStampNumber, SIZE_LEVELS } from "./core.js";
 import { loadWorkspace, saveWorkspace, clearWorkspace } from "./storage.js";
 import { createCountSpeech, loadSpeechSettings, saveSpeechSettings } from "./speech.js";
+import { createPhotoReview } from "./photo-review.js";
 
 const $ = (selector) => document.querySelector(selector);
 const canvas = $("#canvas");
@@ -26,6 +27,7 @@ const initialState = () => ({
 const state = initialState();
 const speechSettings = loadSpeechSettings();
 const countSpeech = createCountSpeech(updateSpeechUI);
+const photoReview = createPhotoReview(setImage, showToast);
 
 const pointers = new Map();
 let pinchStart = null;
@@ -226,6 +228,7 @@ async function setImage(file, restoreData = null) {
     state.zoom = 1; state.panX = 0; state.panY = 0;
     updateUI(); resizeCanvas(); scheduleSave();
     showToast(restoreData ? "前回の作業を復元しました" : "画像を読み込みました");
+    return true;
   } catch (error) {
     console.error("Image load failed", error);
     showToast("この画像を読み込めませんでした", 3500);
@@ -243,7 +246,10 @@ function requestImage(input) {
 
 function handleFile(event) {
   const file = event.target.files?.[0];
-  if (file) setImage(file);
+  if (file) {
+    countSpeech.stop();
+    photoReview.open(file, event.target);
+  }
 }
 
 function addStamp(point) {
@@ -502,7 +508,7 @@ function bindEvents() {
   window.addEventListener("resize", resizeCanvas);
   window.addEventListener("orientationchange", () => setTimeout(resizeCanvas, 120));
   window.addEventListener("keydown", (event) => {
-    if (clearingWorkspace) return;
+    if (clearingWorkspace || photoReview.isOpen()) return;
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") { event.preventDefault(); event.shiftKey ? redo() : undo(); }
     if (event.key === "Escape") { state.pendingPoint = null; closeSheets(); }
   });

@@ -90,6 +90,38 @@
       <input id="libraryInput" class="visually-hidden" type="file" accept="image/*" />
     </main>
 
+    <dialog id="photoReview" class="photo-review" aria-labelledby="photoReviewTitle">
+      <header class="photo-review-header">
+        <h2 id="photoReviewTitle">写真を確認</h2>
+        <button id="photoReviewClose" class="text-button" type="button">キャンセル</button>
+      </header>
+      <div id="photoReviewStage" class="photo-review-stage">
+        <div id="photoReviewFrame" class="photo-review-frame">
+          <img id="photoReviewImage" alt="取り込む写真" draggable="false">
+          <div id="cropSelection" class="crop-selection" hidden>
+            <span data-edge="n" class="crop-handle"></span>
+            <span data-edge="s" class="crop-handle"></span>
+            <span data-edge="w" class="crop-handle"></span>
+            <span data-edge="e" class="crop-handle"></span>
+            <span data-edge="nw" class="crop-handle"></span>
+            <span data-edge="ne" class="crop-handle"></span>
+            <span data-edge="sw" class="crop-handle"></span>
+            <span data-edge="se" class="crop-handle"></span>
+          </div>
+        </div>
+      </div>
+      <p id="photoReviewStatus" class="photo-review-status" role="status">使用する写真を選んでください。</p>
+      <div id="photoReviewActions" class="photo-review-actions">
+        <button id="photoRetry" class="secondary-action" type="button">再撮影</button>
+        <button id="photoCrop" class="secondary-action" type="button">トリミングして使用</button>
+        <button id="photoUse" class="primary-action" type="button">写真全体を使用</button>
+      </div>
+      <div id="cropActions" class="photo-review-actions" hidden>
+        <button id="cropBack" class="secondary-action" type="button">キャンセル</button>
+        <button id="cropUse" class="primary-action" type="button">切り取って使用</button>
+      </div>
+    </dialog>
+
     <div id="scrim" class="scrim" hidden></div>
 
     <section id="duplicateSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="duplicateTitle" hidden>
